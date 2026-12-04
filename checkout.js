@@ -150,7 +150,7 @@ async function sendWhatsAppOrder(e) {
   const orderId = "ORD-" + Date.now();
 
   try {
-    await fetch(`${API_URL}/orders`, {
+    const saveRes = await fetch(`${API_URL}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -165,6 +165,9 @@ async function sendWhatsAppOrder(e) {
         status: "Pending"
       })
     });
+    if (!saveRes.ok) {
+      console.warn("Order was not saved on the server:", saveRes.status, await saveRes.text());
+    }
   } catch (err) {
     console.warn("Backend order save failed or skipped:", err);
   }
@@ -211,4 +214,4 @@ document.addEventListener("DOMContentLoaded", () => {
   if (checkoutForm) {
     checkoutForm.addEventListener("submit", sendWhatsAppOrder);
   }
-});
+});
