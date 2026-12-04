@@ -103,7 +103,7 @@
     </a>
   </div>
 </section>
-<!-- Quick Categories Bar -->
+<!-- Quick Categories Bar (tiles are built from the products in the database by script.js) -->
 <section id="categories" class="section-padding">
   <div class="section-header center">
     <span class="section-tag">Explore Collections</span>
@@ -111,77 +111,22 @@
   </div>
 
   <div class="horizontal-scroll-container">
-    <div class="horizontal-grid">
-      
-      <!-- 1. Beds -->
-      <a href="collection.html?category=Beds" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="beds.jpg" alt="Beds" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-bed"></i>
-          <span>Beds</span>
-        </div>
-      </a>
-
-      <!-- 2. Chairs -->
-      <a href="collection.html?category=Chairs" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="chairs.jpg" alt="Chairs" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-chair"></i>
-          <span>Chairs</span>
-        </div>
-      </a>
-
-      <!-- 3. Tables -->
-      <a href="collection.html?category=Tables" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="tables.jpg" alt="Tables" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-table"></i>
-          <span>Tables</span>
-        </div>
-      </a>
-
-      <!-- 4. Storage -->
-      <a href="collection.html?category=Storage" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="storage.jpg" alt="Storage" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-box-archive"></i>
-          <span>Storage</span>
-        </div>
-      </a>
-
-      <!-- 5. Sofa -->
-      <a href="collection.html?category=Sofa" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="sofa.jpg" alt="Sofa" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-couch"></i>
-          <span>Sofa</span>
-        </div>
-      </a>
-
-      <!-- 6. Decorations -->
-      <a href="collection.html?category=Decorations" class="room-category-block">
-        <div class="category-image-wrapper">
-          <img src="decorations.jpg" alt="Decorations" class="category-img">
-        </div>
-        <div class="room-title">
-          <i class="fa-solid fa-gem"></i>
-          <span>Decorations</span>
-        </div>
-      </a>
-
+    <div id="quickCategoryGrid" class="quick-cat-grid">
+      <p class="quick-cat-empty">Loading categories...</p>
     </div>
   </div>
 </section>
+
+<!-- Quick Category Modal: shows every item in the clicked category -->
+<div id="quickCategoryModal" class="quick-cat-modal hidden" role="dialog" aria-modal="true" aria-labelledby="quickCategoryTitle">
+  <div class="quick-cat-modal-box">
+    <div class="quick-cat-modal-head">
+      <h3 id="quickCategoryTitle">Category</h3>
+      <button type="button" class="quick-cat-close" onclick="closeQuickCategoryModal()" aria-label="Close">&times;</button>
+    </div>
+    <div id="quickCategoryItems" class="quick-cat-items"></div>
+  </div>
+</div>
 
   <section id="categories" class="categories section-padding">
     <div class="section-header center reveal-on-scroll">

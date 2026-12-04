@@ -165,16 +165,19 @@
               </select>
             </div>
 
-<div class="form-group">
-  <label for="productType">Product Type (Quick Filter)</label>
-  <select id="productType" required>
-    <option value="chair">Chair</option>
-    <option value="bed">Bed</option>
-    <option value="table">Table</option>
-    <option value="sofa">Sofa</option>
-    <option value="cupboard">Cupboard</option>
-  </select>
-</div>
+            <div class="form-group">
+              <label for="quickCategory">Quick Category (home page tile)</label>
+              <select id="quickCategory" required onchange="toggleNewQuickCategory()">
+                <option value="Beds">Beds</option>
+                <option value="Chairs">Chairs</option>
+                <option value="Tables">Tables</option>
+                <option value="Sofa">Sofa</option>
+                <option value="Storage">Storage</option>
+                <option value="Decorations">Decorations</option>
+                <option value="__new__">+ Add new category...</option>
+              </select>
+              <input type="text" id="newQuickCategory" maxlength="40" placeholder="Type the new category name" style="display:none; margin-top:8px;">
+            </div>
 
             <div class="form-group">
               <label>Original Price (LKR)</label>
@@ -213,6 +216,7 @@
               <th>Image</th>
               <th>Name</th>
               <th>Category</th>
+              <th>Quick Category</th>
               <th>Price (LKR)</th>
               <th>Actions</th>
             </tr>
@@ -465,6 +469,8 @@ async function loadProducts() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
+    addQuickCategoryOptions(products);
+
     products.forEach(item => {
       const tr = document.createElement('tr');
       const mainImg = item.imageUrl || (item.images && item.images[0]) || (item.imageUrls && item.imageUrls[0]) || 'https://via.placeholder.com/150';
@@ -473,6 +479,7 @@ async function loadProducts() {
         <td><img src="${mainImg}" class="product-img" alt=""></td>
         <td>${item.name}</td>
         <td>${item.category}</td>
+        <td>${quickCategorySelectHTML(item)}</td>
         <td>LKR ${Number(item.discountPrice || item.price).toLocaleString()}</td>
         <td>
           <button class="btn btn-danger" onclick="deleteProduct('${item._id}')">
@@ -484,6 +491,58 @@ async function loadProducts() {
     });
   } catch (err) {
     console.error('Failed to load admin products:', err);
+  }
+}
+
+// Shows the text box when "+ Add new category..." is picked
+function toggleNewQuickCategory() {
+  const select = document.getElementById('quickCategory');
+  const input = document.getElementById('newQuickCategory');
+  if (!select || !input) return;
+  const isNew = select.value === '__new__';
+  input.style.display = isNew ? 'block' : 'none';
+  input.required = isNew;
+  if (isNew) input.focus();
+}
+
+// Adds categories typed earlier (saved on products) to the picker so they can be reused
+function addQuickCategoryOptions(products) {
+  const select = document.getElementById('quickCategory');
+  if (!select) return;
+  const existing = new Set(Array.from(select.options).map(o => o.value.toLowerCase()));
+  const newOption = select.querySelector('option[value="__new__"]');
+  products.forEach(p => {
+    const name = (p.quickCategory || '').trim();
+    if (name && !existing.has(name.toLowerCase())) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      select.insertBefore(opt, newOption);
+      existing.add(name.toLowerCase());
+    }
+  });
+}
+
+// Small dropdown in the product table so older products can get a Quick Category too
+function quickCategorySelectHTML(item) {
+  const current = (item.quickCategory || '').trim();
+  const names = Array.from(document.getElementById('quickCategory').options)
+    .map(o => o.value)
+    .filter(v => v !== '__new__');
+  if (current && !names.some(n => n.toLowerCase() === current.toLowerCase())) names.push(current);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const options = [`<option value="">- none -</option>`]
+    .concat(names.map(n => `<option value="${esc(n)}" ${n.toLowerCase() === current.toLowerCase() ? 'selected' : ''}>${esc(n)}</option>`))
+    .join('');
+  return `<select onchange="saveQuickCategory('${item._id}', this)" style="padding:6px; border-radius:6px; border:1px solid #ccc;">${options}</select>`;
+}
+
+async function saveQuickCategory(id, select) {
+  try {
+    await apiRequest(`/products/${id}/quick-category`, 'PATCH', { quickCategory: select.value });
+    showToast('Quick category saved!', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
 
@@ -525,9 +584,19 @@ document.getElementById('addProductForm')?.addEventListener('submit', async (e) 
     return;
   }
 
+  let quickCategory = document.getElementById('quickCategory').value;
+  if (quickCategory === '__new__') {
+    quickCategory = document.getElementById('newQuickCategory').value.trim();
+    if (!quickCategory) {
+      showToast('Please type the new Quick Category name!', 'warning');
+      return;
+    }
+  }
+
   const newProduct = {
     name: document.getElementById('name').value.trim(),
     category: document.getElementById('category').value,
+    quickCategory: quickCategory,
     price: origPrice,
     discountPrice: discPrice,
     description: document.getElementById('description') ? document.getElementById('description').value.trim() : '',
@@ -541,7 +610,8 @@ document.getElementById('addProductForm')?.addEventListener('submit', async (e) 
     showToast('Product created successfully!', 'success');
     
     document.getElementById('addProductForm').reset();
-    
+    toggleNewQuickCategory();
+
     const container = document.getElementById('imageUrlsContainer');
     if (container) {
       container.innerHTML = `

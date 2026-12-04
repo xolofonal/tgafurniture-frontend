@@ -164,6 +164,7 @@ async function fetchAndRenderProducts() {
     if (!response.ok) return;
 
     const products = await response.json();
+    renderQuickCategories(Array.isArray(products) ? products : []);
     if (!Array.isArray(products) || products.length === 0) return;
 
     // 1. Grid Sections සුද්ද කිරීම (Clear Grid)
@@ -1303,3 +1304,160 @@ function filterByQuickType(selectedCategory, element) {
     }
   });
 }
+// ================= QUICK CATEGORIES (built from database products) =================
+// Each product can have a "quickCategory" (set in the admin panel). Products with the
+// same quickCategory are grouped into one tile on the home page. Clicking a tile opens
+// a big modal with every item in that group.
+
+let quickCategoryGroups = {};
+
+const QUICK_CATEGORY_ICONS = {
+  beds: "fa-bed",
+  chairs: "fa-chair",
+  tables: "fa-table",
+  sofa: "fa-couch",
+  storage: "fa-box-archive",
+  decorations: "fa-gem"
+};
+
+function escapeHTML(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getProductImageUrl(product) {
+  let img = "";
+  if (product.imageUrl && typeof product.imageUrl === "string" && product.imageUrl.trim() !== "") {
+    img = product.imageUrl.trim();
+  } else if (Array.isArray(product.images) && product.images[0]) {
+    img = String(product.images[0]).trim();
+  }
+  if (!img) return "https://via.placeholder.com/300";
+  img = img.replace(/\\/g, "/");
+  if (!/^(https?:|data:image)/i.test(img)) {
+    try {
+      img = new URL(img, API_URL.replace(/\/api\/?$/, "")).href;
+    } catch (err) {
+      img = "https://via.placeholder.com/300";
+    }
+  }
+  return img;
+}
+
+function renderQuickCategories(products) {
+  const grid = document.getElementById("quickCategoryGrid");
+  if (!grid) return;
+
+  quickCategoryGroups = {};
+  products.forEach(product => {
+    const name = (product.quickCategory || "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!quickCategoryGroups[key]) quickCategoryGroups[key] = { name: name, items: [] };
+    quickCategoryGroups[key].items.push(product);
+  });
+
+  const keys = Object.keys(quickCategoryGroups).sort();
+  if (keys.length === 0) {
+    grid.innerHTML = '<p class="quick-cat-empty">Categories will appear here once items are added.</p>';
+    return;
+  }
+
+  grid.innerHTML = "";
+  keys.forEach(key => {
+    const group = quickCategoryGroups[key];
+    const icon = QUICK_CATEGORY_ICONS[key] || "fa-tag";
+    const count = group.items.length;
+
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "quick-cat-tile";
+    tile.innerHTML = `
+      <div class="quick-cat-img-wrap">
+        <img src="${escapeHTML(getProductImageUrl(group.items[0]))}" alt="${escapeHTML(group.name)}" loading="lazy"
+             onerror="this.onerror=null;this.src='https://via.placeholder.com/300';">
+      </div>
+      <div class="quick-cat-name"><i class="fa-solid ${icon}"></i><span>${escapeHTML(group.name)}</span></div>
+      <div class="quick-cat-count">${count} item${count === 1 ? "" : "s"}</div>
+    `;
+    tile.addEventListener("click", () => openQuickCategoryModal(key));
+    grid.appendChild(tile);
+  });
+}
+
+function openQuickCategoryModal(key) {
+  const group = quickCategoryGroups[key];
+  const modal = document.getElementById("quickCategoryModal");
+  const list = document.getElementById("quickCategoryItems");
+  const title = document.getElementById("quickCategoryTitle");
+  if (!group || !modal || !list) return;
+
+  title.textContent = `${group.name} (${group.items.length})`;
+  list.innerHTML = "";
+
+  group.items.forEach(product => {
+    const image = getProductImageUrl(product);
+    const hasDiscount = product.discountPrice && Number(product.discountPrice) > 0;
+    const displayPrice = hasDiscount ? product.discountPrice : product.price;
+
+    const item = document.createElement("div");
+    item.className = "quick-cat-item";
+    item.innerHTML = `
+      <img src="${escapeHTML(image)}" alt="${escapeHTML(product.name)}" loading="lazy"
+           onerror="this.onerror=null;this.src='https://via.placeholder.com/300';">
+      <div class="quick-cat-item-info">
+        <h4>${escapeHTML(product.name)}</h4>
+        <div class="price-container">
+          ${hasDiscount ? `<span class="price-strike" style="text-decoration:line-through; color:#888; font-size:0.85rem; margin-right:5px;">LKR ${Number(product.price).toLocaleString()}</span>` : ""}
+          <span class="price">LKR ${Number(displayPrice).toLocaleString()}</span>
+        </div>
+        <button class="btn add-to-cart-btn"
+                data-id="${escapeHTML(product._id)}"
+                data-name="${escapeHTML(product.name)}"
+                data-price="${escapeHTML(displayPrice)}"
+                data-image="${escapeHTML(image)}"
+                data-category="${escapeHTML(product.category || "Furniture")}">
+          <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+        </button>
+      </div>
+    `;
+    // Clicking the photo opens the normal product details popup
+    item.querySelector("img").addEventListener("click", () => {
+      closeQuickCategoryModal();
+      openProductModal(product);
+    });
+    list.appendChild(item);
+  });
+
+  modal.classList.remove("hidden");
+  document.body.classList.add("quick-cat-open");
+  const closeBtn = modal.querySelector(".quick-cat-close");
+  if (closeBtn) closeBtn.focus();
+}
+
+function closeQuickCategoryModal() {
+  const modal = document.getElementById("quickCategoryModal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  document.body.classList.remove("quick-cat-open");
+}
+
+window.openQuickCategoryModal = openQuickCategoryModal;
+window.closeQuickCategoryModal = closeQuickCategoryModal;
+
+// Close by clicking outside the box
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "quickCategoryModal") closeQuickCategoryModal();
+});
+
+// Close with the Esc key
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const modal = document.getElementById("quickCategoryModal");
+    if (modal && !modal.classList.contains("hidden")) closeQuickCategoryModal();
+  }
+});
