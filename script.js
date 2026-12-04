@@ -176,7 +176,7 @@ async function fetchAndRenderProducts() {
       }
     });
 
-    // 2. Products එක එක ගෙන අදාළ Section එකට එක් කිරීම
+    
     products.forEach(product => {
       const category = (product.category || '').toLowerCase();
       let targetSecId = 'living-sec'; // Default section
@@ -193,13 +193,11 @@ async function fetchAndRenderProducts() {
       if (secElement) {
         const grid = secElement.querySelector('.furniture-item-grid');
         if (grid) {
-          // මිල සහ ඩිස්කවුන්ට් සැකසීම
           const displayPrice = product.discountPrice ? product.discountPrice : product.price;
           const oldPriceHTML = product.discountPrice 
             ? `<span class="price-strike" style="text-decoration:line-through; color:#888; font-size:0.85rem; margin-right:5px;">LKR ${Number(product.price).toLocaleString()}</span>` 
             : '';
 
-          // Image URL එක නිවැරදි කිරීම
           let displayImage = 'https://via.placeholder.com/150';
           
           if (product.imageUrl && typeof product.imageUrl === 'string' && product.imageUrl.trim() !== '') {
@@ -1084,13 +1082,13 @@ document.addEventListener("click", function (e) {
   let rawImage = btn.dataset.image || card?.querySelector("img")?.src || "";
   let rawCategory = btn.dataset.category || card?.getAttribute("data-category") || "Furniture";
 
-const productData = {
-  name: document.getElementById('productName').value,
-  price: document.getElementById('productPrice').value,
-  category: document.getElementById('productCategory').value,
-  type: document.getElementById('productType').value.toLowerCase(), // 'chair', 'bed', etc.
-  imageUrl: imageUrl
-};
+  const productData = {
+    _id: btn.dataset.id || undefined,
+    name: rawName,
+    price: rawPrice,
+    category: rawCategory,
+    imageUrl: rawImage
+  };
 
   addToCart(productData);
 
